@@ -17,7 +17,7 @@ namespace HighlightBombs.HarmonyPatches
                 return;
             }
 
-            if (__instance.transform.Find(ChildName) != null)
+            if (__instance.GetComponent<BombOutline>() != null)
             {
                 return;
             }
@@ -56,6 +56,33 @@ namespace HighlightBombs.HarmonyPatches
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+
+            __instance.gameObject.AddComponent<BombOutline>().Renderer = renderer;
+        }
+    }
+
+    internal class BombOutline : MonoBehaviour
+    {
+        public Renderer Renderer = null!;
+    }
+
+    [HarmonyPatch(typeof(BombNoteController), nameof(BombNoteController.Init))]
+    internal class BombNoteControllerInitPatch
+    {
+        private static void Postfix(BombNoteController __instance)
+        {
+            var outline = __instance.GetComponent<BombOutline>();
+            if (outline != null) outline.Renderer.enabled = true;
+        }
+    }
+
+    [HarmonyPatch(typeof(BombNoteController), "NoteDidStartDissolving")]
+    internal class BombNoteControllerNoteDidStartDissolvingPatch
+    {
+        private static void Postfix(BombNoteController __instance)
+        {
+            var outline = __instance.GetComponent<BombOutline>();
+            if (outline != null) outline.Renderer.enabled = false;
         }
     }
 }
