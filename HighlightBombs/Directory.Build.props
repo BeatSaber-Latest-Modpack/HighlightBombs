@@ -15,8 +15,8 @@
     <PluginId>HighlightBombs</PluginId>
     <PluginName>HighlightBombs</PluginName>
     <Authors>Meivyn</Authors>
-    <Version>1.0.2</Version>
-    <GameVersion>1.32.0</GameVersion>
+    <Version>1.0.2+modpack.1</Version>
+    <GameVersion>1.46.0</GameVersion>
     <Description>Adds a slight outline to bombs to make them more visible in the dark.</Description>
   </PropertyGroup>
 
