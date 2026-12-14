@@ -11,9 +11,13 @@ namespace HighlightBombs.HarmonyPatches
 
         private static void Postfix(BombNoteController __instance)
         {
+            AddOutline(__instance);
+        }
+
+        internal static void AddOutline(BombNoteController __instance)
+        {
             if (Outline.outlineMaterialSource == null)
             {
-                Plugin.Log.Warn("Outline material not loaded yet");
                 return;
             }
 
@@ -71,6 +75,8 @@ namespace HighlightBombs.HarmonyPatches
     {
         private static void Postfix(BombNoteController __instance)
         {
+            BombNoteControllerAwakePatch.AddOutline(__instance);
+
             var outline = __instance.GetComponent<BombOutline>();
             if (outline != null) outline.Renderer.enabled = true;
         }
