@@ -3,43 +3,59 @@ using UnityEngine;
 
 namespace HighlightBombs.HarmonyPatches
 {
-    [HarmonyPatch(typeof(BaseNoteVisuals), nameof(BaseNoteVisuals.Awake))]
-    internal class BaseNoteVisualsAwakePatch
+    [HarmonyPatch(typeof(BombNoteController), "Awake")]
+    internal class BombNoteControllerAwakePatch
     {
-        private static void Postfix(BaseNoteVisuals __instance)
+        private const float OutlineScale = 1.05f;
+        private const string ChildName = "HighlightBombsOutline";
+
+        private static void Postfix(BombNoteController __instance)
         {
-            if (__instance._noteController is not BombNoteController)
+            if (Outline.outlineMaterialSource == null)
+            {
+                Plugin.Log.Warn("Outline material not loaded yet");
+                return;
+            }
+
+            if (__instance.transform.Find(ChildName) != null)
             {
                 return;
             }
 
-            // Custom Notes reuse meshes, so the outline may have already been added.
-            var outline = __instance.gameObject.GetComponent<Outline>();
-            if (outline == null)
+            MeshFilter? best = null;
+            foreach (var mf in __instance.GetComponentsInChildren<MeshFilter>(true))
             {
-                outline = __instance.gameObject.AddComponent<Outline>();
+                if (mf.sharedMesh == null) continue;
+                if (best == null || mf.sharedMesh.vertexCount > best.sharedMesh.vertexCount) best = mf;
             }
 
-            outline.enabled = false;
-            outline.OutlineMode = Outline.Mode.OutlineVisible;
-            outline.OutlineColor = Color.white;
-            outline.OutlineWidth = 1f;
-            outline.OutlineVisibility = Outline.Visibility.AlwaysVisible;
-        }
-    }
-
-    [HarmonyPatch(typeof(BaseNoteVisuals), nameof(BaseNoteVisuals.HandleNoteControllerDidInit))]
-    internal class BaseNoteVisualsHandleNoteControllerDidInitPatch
-    {
-        private static void Postfix(BaseNoteVisuals __instance)
-        {
-            if (__instance._noteController is not BombNoteController)
+            if (best == null)
             {
+                Plugin.Log.Warn("No mesh found on bomb " + __instance.name);
                 return;
             }
 
-            var outline = __instance._noteController.gameObject.GetComponent<Outline>();
-            outline.enabled = true;
+            var go = new GameObject(ChildName);
+            go.layer = best.gameObject.layer;
+            go.transform.SetParent(best.transform, false);
+
+            go.AddComponent<MeshFilter>().sharedMesh = best.sharedMesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            var material = Object.Instantiate(Outline.outlineMaterialSource);
+            material.SetColor("_OutlineColor", Color.white);
+            material.SetFloat("_OutlineWidth", 0f);
+            material.SetInt("_OutlineVisibility", 0);
+            if (material.HasProperty("_OutlineScale"))
+            {
+                material.SetFloat("_OutlineScale", OutlineScale);
+            }
+            else
+            {
+                go.transform.localScale = Vector3.one * OutlineScale;
+            }
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
     }
 }
